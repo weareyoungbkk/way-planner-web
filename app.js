@@ -234,8 +234,14 @@ function sum(v){
 }
 function setTab(v){
  v.innerHTML=`<div class="card"><h2>ตั้งค่า</h2><label>ปิดรับฟอร์มเดือนถัดไปวันที่</label><input type="number" id="dl" min="1" max="31" value="${A.cfg.deadline}"><p class="mut">แนะนำวันที่ 20 เพื่อให้มีเวลาจัดตาราง โดยเฉพาะเดือนกุมภาพันธ์</p>
- ${A.cfg.depts.map((d,i)=>`<h2>${esc(d.name)}</h2><div class="row">${Object.entries(d.times).map(([c,t])=>`<label>${c} <input type="time" data-d="${i}" data-c="${c}" data-x="0" value="${t[0]}">–<input type="time" data-d="${i}" data-c="${c}" data-x="1" value="${t[1]}"></label>`).join('')}</div>${d.swapOn!=null?`<label>แผนก 2 คน สลับเช้า/บ่ายพร้อมกันทุกวัน</label><select data-sw="${i}">${opts(DOW.map((x,n)=>[n,x]),d.swapOn)}</select>`:''}${d.weekendShift?`<p class="mut">เสาร์อาทิตย์เข้ากะ ${d.weekendShift} · วันธรรมดาเข้ากะ ${d.late}</p>`:''}${d.oneMorning?`<p class="mut">มีคนเข้ากะ ${d.morning} วันละ 1 คน ที่เหลือกะ ${d.late}</p>`:''}`).join('')}<p><button id="sv">บันทึก</button></p></div>`;
+ ${A.cfg.depts.map((d,i)=>`<h2>${esc(d.name)}</h2><div class="row">${Object.entries(d.times).map(([c,t])=>`<label>${c} <input type="time" data-d="${i}" data-c="${c}" data-x="0" value="${t[0]}">–<input type="time" data-d="${i}" data-c="${c}" data-x="1" value="${t[1]}"></label>`).join('')}</div>${d.swapOn!=null?`<label>แผนก 2 คน สลับเช้า/บ่ายพร้อมกันทุกวัน</label><select data-sw="${i}">${opts(DOW.map((x,n)=>[n,x]),d.swapOn)}</select>`:''}${d.weekendShift?`<p class="mut">เสาร์อาทิตย์เข้ากะ ${d.weekendShift} · วันธรรมดาเข้ากะ ${d.late}</p>`:''}${d.oneMorning?`<p class="mut">มีคนเข้ากะ ${d.morning} วันละ 1 คน ที่เหลือกะ ${d.late}</p>`:''}`).join('')}<p><button id="sv">บันทึก</button></p></div>${A.me.owner?`<div class="card"><h2>สำรองข้อมูล</h2><p class="mut">ดาวน์โหลดข้อมูลพนักงาน เงินเดือน คำขอ วันหยุด การตั้งค่า ตารางทุกเดือน และรายชื่อบัญชีผู้ช่วย เป็นไฟล์เดียว (ไม่รวม PIN และรหัสผ่าน) ไฟล์นี้มีเงินเดือน เก็บในที่ที่คุณเปิดได้คนเดียว</p><button id="bk">สำรองข้อมูลทั้งหมด</button></div>`:''}`;
+ if($('#bk'))$('#bk').onclick=backup;
  $('#sv').onclick=async()=>{const c=structuredClone(A.cfg);c.deadline=Math.min(31,Math.max(1,+$('#dl').value||28));v.querySelectorAll('[data-c]').forEach(e=>{if(e.value)c.depts[e.dataset.d].times[e.dataset.c][+e.dataset.x]=e.value});v.querySelectorAll('[data-sw]').forEach(e=>c.depts[e.dataset.sw].swapOn=+e.value);await setKv('cfg',c);alert('บันทึกแล้ว');adminView()};
+}
+async function backup(){
+ const d=await rpc('admin_backup',{p_token:sessionStorage.getItem('t')});
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));
+ a.download='way-backup-'+new Date(Date.now()+7*36e5).toISOString().slice(0,16).replace('T','-').replace(':','')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function route(){const ad=location.hash==='#admin';$('#switch').textContent=ad?'หน้าพนักงาน':'แอดมิน';$('#switch').href=ad?'#':'#admin';(ad?adminView():staffView()).catch?.(e=>console.error(e))}
 /* every password / PIN box gets a show-hide button */
